@@ -76,9 +76,15 @@
                 </a>
                 
                 <div class="flex items-center space-x-4">
-                    <div class="text-sm text-gray-600 hidden sm:flex items-center">
-                        <span class="mr-1">在线人数:</span>
-                        <span id="online-counter" class="font-medium text-primary">{{ online_users }}</span>
+                    <div class="text-sm text-gray-600 hidden sm:flex items-center space-x-3">
+                        <div class="flex items-center">
+                            <span class="mr-1">在线人数:</span>
+                            <span id="online-counter" class="font-medium text-primary">{{ online_users }}</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="mr-1">总访问量:</span>
+                            <span id="total-visitors-counter" class="font-medium text-primary">{{ total_visitors }}</span>
+                        </div>
                     </div>
                     
                     <a href="/survey" class="btn text-white text-sm">
@@ -117,9 +123,15 @@
                         GitHub
                     </a>
                     
-                    <div class="text-sm text-gray-600 flex sm:hidden items-center">
-                        <span class="mr-1">访问人数:</span>
-                        <span class="font-medium text-primary">{{ online_users }}</span>
+                    <div class="text-sm text-gray-600 flex sm:hidden items-center space-x-3">
+                        <div class="flex items-center">
+                            <span class="mr-1">在线人数:</span>
+                            <span class="font-medium text-primary">{{ online_users }}</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="mr-1">总访问量:</span>
+                            <span class="font-medium text-primary">{{ total_visitors }}</span>
+                        </div>
                     </div>
                 </div>
             </div>

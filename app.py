@@ -11,19 +11,87 @@ app = Flask(__name__)
 # 从配置文件加载配置
 app.config.from_object(config)
 
-# 存储在线用户IP地址
-online_users_ips = set()
+# 存储在线用户信息（使用字典存储用户ID和最后活跃时间）
+online_users = {}
+
+# 用户超时时间（秒）
+USER_TIMEOUT = 600  # 10分钟无活动则视为离线
+
+# 存储总访问人数和已访问用户ID的文件路径
+VISITORS_DATA_FILE = 'visitors_data.json'
+
+# 初始化总访问人数和已访问用户ID集合
+total_visitors = 0
+visited_users = set()
+
+# 尝试从文件加载访问数据
+try:
+    if os.path.exists(VISITORS_DATA_FILE):
+        with open(VISITORS_DATA_FILE, 'r') as f:
+            visitors_data = json.load(f)
+            total_visitors = visitors_data.get('total_visitors', 0)
+            visited_users = set(visitors_data.get('visited_users', []))
+            print(f"已加载访问数据: 总访问量 {total_visitors}, 已访问用户数 {len(visited_users)}")
+    else:
+        # 如果文件不存在，创建初始数据并保存
+        visitors_data = {
+            'total_visitors': total_visitors,
+            'visited_users': list(visited_users)
+        }
+        with open(VISITORS_DATA_FILE, 'w') as f:
+            json.dump(visitors_data, f)
+        print(f"已创建初始访问数据文件: 总访问量 {total_visitors}, 已访问用户数 {len(visited_users)}")
+except Exception as e:
+    print(f"处理访问数据时出错: {e}")
+    # 确保文件存在，即使出错也创建一个空的数据文件
+    try:
+        with open(VISITORS_DATA_FILE, 'w') as f:
+            json.dump({'total_visitors': 0, 'visited_users': []}, f)
+    except:
+        pass
+
+# 保存访问数据到文件
+def save_visitors_data():
+    try:
+        visitors_data = {
+            'total_visitors': total_visitors,
+            'visited_users': list(visited_users)
+        }
+        with open(VISITORS_DATA_FILE, 'w') as f:
+            json.dump(visitors_data, f)
+        print(f"已保存访问数据: 总访问量 {total_visitors}, 已访问用户数 {len(visited_users)}")
+    except Exception as e:
+        print(f"保存访问数据时出错: {e}")
 
 # 存储调查结果
 survey_results = []
 
 @app.route('/')
 def index():
-    return render_template('index.html', online_users=len(online_users_ips), config=config)
+    # 清理超时用户
+    clean_inactive_users()
+    return render_template('index.html', online_users=len(online_users), total_visitors=total_visitors, config=config)
 
 @app.route('/survey')
 def survey():
-    return render_template('survey.html', online_users=len(online_users_ips), config=config)
+    # 清理超时用户
+    clean_inactive_users()
+    return render_template('survey.html', online_users=len(online_users), total_visitors=total_visitors, config=config)
+
+# 清理不活跃用户
+def clean_inactive_users():
+    current_time = datetime.now().timestamp()
+    inactive_users = []
+    
+    # 找出所有超时的用户
+    for user_id, last_active in online_users.items():
+        if current_time - last_active > USER_TIMEOUT:
+            inactive_users.append(user_id)
+    
+    # 从在线用户字典中移除超时用户
+    for user_id in inactive_users:
+        if user_id in online_users:
+            del online_users[user_id]
 
 @app.route('/submit_survey', methods=['POST'])
 def submit_survey():
@@ -273,25 +341,99 @@ def download_result(timestamp):
 
 @app.route('/online_users')
 def get_online_users():
-    return jsonify({'count': len(online_users_ips)})
+    # 清理超时用户
+    clean_inactive_users()
+    return jsonify({
+        'count': len(online_users),
+        'total_visitors': total_visitors
+    })
 
-@app.route('/user_connect')
+@app.route('/user_connect', methods=['POST'])
 def user_connect():
+    global total_visitors
+    
     # 获取用户IP地址
     user_ip = request.remote_addr
-    # 将IP地址添加到集合中
-    online_users_ips.add(user_ip)
-    return jsonify({'success': True})
+    
+    # 获取请求数据
+    data = request.json
+    uuid = data.get('uuid', '')
+    fingerprint = data.get('fingerprint', '')
+    
+    # 创建用户唯一标识（IP + 指纹 + UUID）
+    user_id = f"{user_ip}_{fingerprint}_{uuid}"
+    
+    # 更新用户活跃时间
+    online_users[user_id] = datetime.now().timestamp()
+    
+    # 更新总访问人数（如果是新用户）
+    if user_id not in visited_users:
+        visited_users.add(user_id)
+        total_visitors += 1
+        # 保存访问数据
+        save_visitors_data()
+    
+    return jsonify({'success': True, 'total_visitors': total_visitors})
 
-@app.route('/user_disconnect')
+@app.route('/user_disconnect', methods=['POST'])
 def user_disconnect():
     # 获取用户IP地址
     user_ip = request.remote_addr
-    # 如果IP地址在集合中，则移除
-    if user_ip in online_users_ips:
-        online_users_ips.remove(user_ip)
+    
+    # 获取请求数据
+    try:
+        data = request.get_json()
+        uuid = data.get('uuid', '')
+        fingerprint = data.get('fingerprint', '')
+        
+        # 创建用户唯一标识
+        user_id = f"{user_ip}_{fingerprint}_{uuid}"
+        
+        # 如果用户ID在字典中，则移除
+        if user_id in online_users:
+            del online_users[user_id]
+    except:
+        # 如果无法解析JSON，尝试使用IP地址匹配
+        for user_id in list(online_users.keys()):
+            if user_id.startswith(user_ip):
+                del online_users[user_id]
+    
     return jsonify({'success': True})
 
+@app.route('/user_heartbeat', methods=['POST'])
+def user_heartbeat():
+    # 获取用户IP地址
+    user_ip = request.remote_addr
+    
+    # 获取请求数据
+    data = request.json
+    uuid = data.get('uuid', '')
+    fingerprint = data.get('fingerprint', '')
+    
+    # 创建用户唯一标识
+    user_id = f"{user_ip}_{fingerprint}_{uuid}"
+    
+    # 更新用户活跃时间
+    online_users[user_id] = datetime.now().timestamp()
+    
+    return jsonify({'success': True})
+
+# 注册应用关闭时的处理函数
+@app.teardown_appcontext
+def save_data_on_shutdown(exception=None):
+    # 保存访问数据
+    save_visitors_data()
+
+# 定期保存数据的函数（每小时保存一次）
+def scheduled_save():
+    save_visitors_data()
+    # 一小时后再次保存
+    import threading
+    threading.Timer(3600, scheduled_save).start()
+
 if __name__ == '__main__':
+    # 启动定期保存数据的任务
+    scheduled_save()
+    
     # 设置host为0.0.0.0使其可以在公网访问，port可以根据需要修改
     app.run(host='0.0.0.0', port=5000, debug=True)
