@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block title %}{{ config.APP_NAME }} - 评估结果{% endblock %}
+
+{% block content %}
+<section class="py-12">
+    <div class="container mx-auto px-4">
+        <div class="max-w-3xl mx-auto">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2 text-center">您的生活水平评估结果</h1>
+            <p class="text-gray-600 mb-8 text-center">基于您提供的信息，我们为您生成了以下评估报告</p>
+            
+            <div class="card mb-8">
+                <div class="flex flex-col md:flex-row items-center justify-between mb-6 pb-6 border-b border-gray-100">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800 mb-1">生活水平等级：<span class="text-primary">{{ result.level }}</span></h2>
+                        <p class="text-gray-600">{{ result.description }}</p>
+                    </div>
+                    
+                    <a href="/download_result/{{ result.timestamp }}" class="btn text-white mt-4 md:mt-0 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        下载报告
+                    </a>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-6 mb-8">
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-primary mb-1">{{ result.income_city_score|round(1) }}</div>
+                        <div class="text-sm text-gray-600">薪资与城市匹配度</div>
+                        <div class="text-xs text-gray-400">占比40%</div>
+                    </div>
+                    
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-primary mb-1">{{ result.welfare_score|round(1) }}</div>
+                        <div class="text-sm text-gray-600">福利待遇完备度</div>
+                        <div class="text-xs text-gray-400">占比25%</div>
+                    </div>
+                    
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-primary mb-1">{{ result.overtime_score }}</div>
+                        <div class="text-sm text-gray-600">加班情况影响</div>
+                        <div class="text-xs text-gray-400">占比15%</div>
+                    </div>
+                    
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-primary mb-1">{{ result.location_score }}</div>
+                        <div class="text-sm text-gray-600">城市与办公便利度</div>
+                        <div class="text-xs text-gray-400">占比10%</div>
+                    </div>
+                    
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-primary mb-1">{{ result.work_life_balance_score }}</div>
+                        <div class="text-sm text-gray-600">主观感受</div>
+                        <div class="text-xs text-gray-400">占比10%</div>
+                    </div>
+                </div>
+                
+                <div class="text-center mb-8">
+                    <div class="text-4xl font-bold text-primary mb-1">{{ result.total_score }}</div>
+                    <div class="text-sm text-gray-600">生活舒适度综合评分</div>
+                </div>
+                
+                <div id="index-chart" class="w-full h-64 mb-6"></div>
+                
+                <h3 class="text-xl font-semibold text-gray-800 mb-4">详细数据</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="flex justify-between py-2 border-b border-gray-100">
+                        <span class="text-gray-600">月薪</span>
+                        <span class="font-medium">{{ result.data.income }} 元</span>
+                    </div>
+                    
+                    <div class="flex justify-between py-2 border-b border-gray-100">
+                        <span class="text-gray-600">工资稳定性</span>
+                        <span class="font-medium">
+                            {% if result.data.salary_stability == 'very_stable' %}
+                                非常稳定
+                            {% elif result.data.salary_stability == 'floating' %}
+                                有浮动
+                            {% else %}
+                                不稳定，靠提成
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="flex justify-between py-2 border-b border-gray-100">
+                        <span class="text-gray-600">休息制度</span>
+                        <span class="font-medium">
+                            {% if result.data.weekend_policy == 'two_days' %}
+                                双休
+                            {% elif result.data.weekend_policy == 'one_day' %}
+                                单休
+                            {% else %}
+                                其他
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="flex justify-between py-2 border-b border-gray-100">
+                        <span class="text-gray-600">五险一金</span>
+                        <span class="font-medium">
+                            {% if result.data.insurance == 'full' %}
+                                全额缴纳
+                            {% elif result.data.insurance == 'partial' %}
+                                部分缴纳
+                            {% else %}
+                                没有缴纳
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="flex justify-between py-2 border-b border-gray-100">
+                        <span class="text-gray-600">福利</span>
+                        <span class="font-medium">
+                            {% if result.data.benefits|length > 0 %}
+                                {{ result.data.benefits|join(', ') }}
+                            {% else %}
+                                无额外福利
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="flex justify-between py-2 border-b border-gray-100">
+                        <span class="text-gray-600">加班情况</span>
+                        <span class="font-medium">
+                            {% if result.data.overtime == 'rarely' %}
+                                基本不加班
+                            {% elif result.data.overtime == 'sometimes' %}
+                                偶尔加班
+                            {% elif result.data.overtime == 'often' %}
+                                经常加班
+                            {% else %}
+                                天天加班
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="flex justify-between py-2 border-b border-gray-100">
+                        <span class="text-gray-600">城市级别</span>
+                        <span class="font-medium">
+                            {% if result.data.city_tier == 'first' %}
+                                一线城市
+                            {% elif result.data.city_tier == 'new_first' %}
+                                新一线城市
+                            {% elif result.data.city_tier == 'second' %}
+                                二线城市
+                            {% else %}
+                                三线及以下城市
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="flex justify-between py-2 border-b border-gray-100">
+                        <span class="text-gray-600">办公地点</span>
+                        <span class="font-medium">
+                            {% if result.data.office_location == 'core_cbd' %}
+                                城市核心CBD
+                            {% elif result.data.office_location == 'district_cbd' %}
+                                区级CBD
+                            {% elif result.data.office_location == 'normal_street' %}
+                                普通街道
+                            {% else %}
+                                工业园区
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="flex justify-between py-2 border-b border-gray-100">
+                        <span class="text-gray-600">工资与生活水平匹配度</span>
+                        <span class="font-medium">
+                            {% if result.data.salary_level == 'struggling' %}
+                                勉强糊口
+                            {% elif result.data.salary_level == 'ok' %}
+                                过得去
+                            {% elif result.data.salary_level == 'comfortable' %}
+                                生活舒服
+                            {% else %}
+                                想退休还差一个亿
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="flex justify-between py-2 border-b border-gray-100">
+                        <span class="text-gray-600">工作生活平衡感</span>
+                        <span class="font-medium">
+                            {% if result.data.work_life_balance == 'balanced' %}
+                                非常平衡
+                            {% elif result.data.work_life_balance == 'sometimes_imbalanced' %}
+                                偶尔失衡
+                            {% else %}
+                                经常失衡
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="flex justify-between py-2 border-b border-gray-100">
+                        <span class="text-gray-600">未来城市选择</span>
+                        <span class="font-medium">
+                            {% if result.data.future_choice == 'stay' %}
+                                留在当前城市
+                            {% elif result.data.future_choice == 'bigger_city' %}
+                                去更大城市
+                            {% elif result.data.future_choice == 'hometown' %}
+                                回老家
+                            {% else %}
+                                去小城市养老
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center">
+                <a href="/survey" class="btn text-white">
+                    重新评估
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 初始化图表
+    document.addEventListener('DOMContentLoaded', function() {
+        const chartDom = document.getElementById('index-chart');
+        const myChart = echarts.init(chartDom);
+        
+        const option = {
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'shadow'
+                }
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            xAxis: [
+                {
+                    type: 'category',
+                    data: ['薪资城市匹配', '福利待遇', '加班情况', '办公便利度', '主观感受', '总分'],
+                    axisTick: {
+                        alignWithLabel: true
+                    },
+                    axisLabel: {
+                        interval: 0,
+                        rotate: 30
+                    }
+                }
+            ],
+            yAxis: [
+                {
+                    type: 'value',
+                    max: 100
+                }
+            ],
+            series: [
+                {
+                    name: '评分',
+                    type: 'bar',
+                    barWidth: '60%',
+                    data: [
+                        {value: {{ result.income_city_score|round(1) }}, itemStyle: {color: '#4F46E5'}},
+                        {value: {{ result.welfare_score|round(1) }}, itemStyle: {color: '#6366F1'}},
+                        {value: {{ result.overtime_score }}, itemStyle: {color: '#818CF8'}},
+                        {value: {{ result.location_score }}, itemStyle: {color: '#A5B4FC'}},
+                        {value: {{ result.work_life_balance_score }}, itemStyle: {color: '#C7D2FE'}},
+                        {value: {{ result.total_score }}, itemStyle: {color: '#3730A3'}}
+                    ]
+                }
+            ]
+        };
+        
+        myChart.setOption(option);
+        
+        // 响应窗口大小变化
+        window.addEventListener('resize', function() {
+            myChart.resize();
+        });
+    });
+</script>
+{% endblock %}

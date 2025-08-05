@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}{{ config.APP_NAME }} - 首页{% endblock %}
+
+{% block content %}
+<section class="py-12 md:py-20 bg-gradient-to-br from-indigo-50 to-white">
+    <div class="container mx-auto px-4">
+        <div class="flex flex-col md:flex-row items-center justify-between">
+            <div class="md:w-1/2 mb-10 md:mb-0">
+                <h1 class="text-4xl md:text-5xl font-bold text-gray-800 mb-4">
+                    了解您的<span class="text-primary">生活水平</span>
+                </h1>
+                <p class="text-lg text-gray-600 mb-8 leading-relaxed">
+                    通过简单的调查问卷，评估您的财务状况和生活质量，获取个性化的生活水平报告。
+                </p>
+                <a href="/survey" class="btn text-white inline-block">
+                    开始调查
+                </a>
+            </div>
+            
+            <div class="md:w-1/2 flex justify-center">
+                <div class="card max-w-md w-full">
+                    <div class="flex items-center justify-center h-48 mb-6 bg-indigo-50 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-primary opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">生活水平评估</h3>
+                    <p class="text-gray-600 mb-4">
+                        基于您的收入、支出、储蓄、资产、负债和生活满意度，计算您的生活水平指数。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-16 bg-white">
+    <div class="container mx-auto px-4">
+        <h2 class="text-3xl font-bold text-center text-gray-800 mb-12">如何使用</h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="card text-center">
+                <div class="flex justify-center mb-4">
+                    <div class="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center">
+                        <span class="text-primary font-bold text-xl">1</span>
+                    </div>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">填写调查问卷</h3>
+                <p class="text-gray-600">
+                    提供您的财务信息和生活满意度评分，所有数据仅用于计算，不会被存储或分享。
+                </p>
+            </div>
+            
+            <div class="card text-center">
+                <div class="flex justify-center mb-4">
+                    <div class="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center">
+                        <span class="text-primary font-bold text-xl">2</span>
+                    </div>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">获取评估结果</h3>
+                <p class="text-gray-600">
+                    系统会根据您提供的信息，计算生活水平指数，并给出相应的等级和建议。
+                </p>
+            </div>
+            
+            <div class="card text-center">
+                <div class="flex justify-center mb-4">
+                    <div class="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center">
+                        <span class="text-primary font-bold text-xl">3</span>
+                    </div>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">下载详细报告</h3>
+                <p class="text-gray-600">
+                    您可以下载包含详细计算数据和评估结果的报告，用于个人财务规划参考。
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-16 bg-light">
+    <div class="container mx-auto px-4 text-center">
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">开始您的生活水平评估</h2>
+        <p class="text-lg text-gray-600 mb-8 max-w-2xl mx-auto">
+            只需几分钟，获取您的个性化生活水平报告，了解您的财务状况和生活质量。
+        </p>
+        <a href="/survey" class="btn text-white inline-block">
+            立即开始
+        </a>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,495 @@
+{% extends "base.html" %}
+
+{% block title %}{{ config.APP_NAME }} - 薪资与生活水平调查{% endblock %}
+
+{% block extra_head %}
+<!-- 引入survey.css文件 -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/survey.css') }}">
+<style>
+    .range-slider {
+        @apply w-full;
+    }
+    
+    .range-slider input[type="range"] {
+        @apply w-full h-2 rounded-lg appearance-none cursor-pointer bg-gray-200;
+    }
+    
+    .range-slider input[type="range"]::-webkit-slider-thumb {
+        @apply appearance-none w-6 h-6 rounded-full bg-primary cursor-pointer;
+    }
+    
+    .form-group {
+        @apply mb-10 p-6 bg-white rounded-lg shadow-sm border border-gray-100 transition-all duration-300;
+    }
+    
+    .form-group:hover {
+        @apply shadow-md border-gray-200 transform -translate-y-1;
+    }
+    
+    .form-label {
+        @apply block text-lg font-medium text-gray-800 mb-3 pb-2 border-b border-gray-100;
+    }
+    
+    .form-hint {
+        @apply mt-2 text-sm text-gray-500 italic;
+    }
+    
+    .radio-group {
+        @apply flex flex-col gap-4 mt-4 pl-4;
+    }
+    
+    .radio-option {
+        @apply flex items-center p-3 rounded-lg hover:bg-gray-50 transition-all duration-200 border border-transparent;
+    }
+    
+    .radio-option:hover {
+        @apply border-gray-200 shadow-sm transform -translate-y-0.5;
+    }
+    
+    .radio-option input[type="radio"] {
+        @apply mr-3 h-5 w-5 text-primary;
+    }
+    
+    .radio-option input[type="radio"]:checked + .option-content {
+        @apply border-l-4 border-primary pl-2;
+    }
+    
+    .radio-option span {
+        @apply text-gray-700 text-base;
+    }
+    
+    /* 选项内容样式 */
+    .option-content {
+        @apply flex items-center transition-all duration-200;
+    }
+    
+    .option-icon {
+        @apply flex items-center justify-center h-10 w-10 rounded-full mr-3;
+    }
+    
+    .option-title {
+        @apply block text-gray-800 font-medium;
+    }
+    
+    .option-desc {
+        @apply block text-gray-500 text-sm;
+    }
+    
+    .checkbox-group {
+        @apply flex flex-col gap-4 mt-4 pl-4;
+    }
+    
+    .checkbox-option {
+        @apply flex items-center p-3 rounded-lg hover:bg-gray-50 transition-all duration-200 border border-transparent;
+    }
+    
+    .checkbox-option:hover {
+        @apply border-gray-200 shadow-sm transform -translate-y-0.5;
+    }
+    
+    .checkbox-option input[type="checkbox"] {
+        @apply mr-3 h-5 w-5 text-primary rounded;
+    }
+    
+    .checkbox-option span {
+        @apply text-gray-700 text-base;
+    }
+    
+    /* 添加问题序号样式 */
+    .question-number {
+        @apply inline-flex items-center justify-center h-7 w-7 rounded-full bg-primary text-white text-sm font-bold mr-2;
+    }
+    
+    /* 添加分类标题样式 */
+    .section-title {
+        @apply text-xl font-bold text-gray-800 mb-6 pb-3 border-b-2 border-primary flex items-center;
+    }
+    
+    .section-title-icon {
+        @apply mr-2 text-2xl;
+    }
+    
+    /* 添加提交按钮样式 */
+    .submit-button {
+        @apply btn text-white px-8 py-4 text-lg font-bold rounded-xl shadow-lg transform transition-all duration-300 hover:scale-105 hover:shadow-xl;
+    }
+    
+    /* 添加动画效果 */
+    @keyframes pulse-border {
+        0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.4); }
+        70% { box-shadow: 0 0 0 10px rgba(79, 70, 229, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+    }
+    
+    .form-group:focus-within {
+        @apply border-primary;
+        animation: pulse-border 2s infinite;
+    }
+    
+    /* 响应式调整 */
+    @media (max-width: 640px) {
+        .option-icon {
+            @apply h-8 w-8;
+        }
+        
+        .option-title {
+            @apply text-sm;
+        }
+        
+        .option-desc {
+            @apply text-xs;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="py-12 bg-gray-50">
+    <div class="container mx-auto px-4">
+        <div class="max-w-3xl mx-auto">
+            <div class="text-center mb-10">
+                <h1 class="text-4xl font-bold text-gray-800 mb-3 relative inline-block">
+                    <span class="relative z-10">薪资与生活水平小调查</span>
+                    <span class="absolute bottom-0 left-0 w-full h-3 bg-yellow-200 opacity-50 -z-10 transform -rotate-1"></span>
+                </h1>
+                <p class="text-gray-600 text-lg max-w-xl mx-auto">嘿，朋友！花几分钟填写这份有趣的小调查，看看你的生活水平在哪个段位~</p>
+            </div>
+            
+            <div class="card bg-white shadow-xl rounded-2xl overflow-hidden">
+                <div class="bg-gradient-to-r from-primary to-purple-600 p-4 text-white text-center">
+                    <h2 class="text-xl font-bold">开始你的生活水平探索之旅吧！</h2>
+                </div>
+                
+                <form action="/submit_survey" method="post" class="p-6">
+                    <div class="mb-10">
+                        <h2 class="section-title">
+                            <span class="section-title-icon">💰</span>先聊聊钱
+                        </h2>
+                        
+                        <div class="form-group">
+                            <label for="income" class="form-label">
+                                <span class="question-number">1</span><i class="fas fa-money-bill-wave text-green-500 mr-2"></i>你的月薪（税后实发）是多少呢？
+                            </label>
+                            <div class="p-4 bg-gray-50 rounded-lg">
+                                <input type="number" id="income" name="income" class="input-field w-full text-lg p-3 border-2 border-gray-300 rounded-lg focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 transition-all duration-300" placeholder="老实交代，工资卡上到账多少😉" required>
+                                <p class="form-hint mt-3 flex items-center"><i class="fas fa-info-circle text-blue-500 mr-2"></i>放心，我们不会告诉你老板的~</p>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">
+                                <span class="question-number">2</span>你觉得你的工资稳定吗？
+                            </label>
+                            <div class="radio-group">
+                                <label class="radio-option">
+                                    <input type="radio" name="salary_stability" value="very_stable" required>
+                                    <div class="option-content">
+                                        <div class="option-icon bg-green-100 text-green-600">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <span class="option-title">非常稳定</span>
+                                            <span class="option-desc">月月如一，从不担心</span>
+                                        </div>
+                                    </div>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="salary_stability" value="fluctuating">
+                                    <div class="option-content">
+                                        <div class="option-icon bg-yellow-100 text-yellow-600">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM7 9a1 1 0 000 2h6a1 1 0 100-2H7z" clip-rule="evenodd" />
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <span class="option-title">有浮动</span>
+                                            <span class="option-desc">看业绩说话，有起有伏</span>
+                                        </div>
+                                    </div>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="salary_stability" value="unstable">
+                                    <div class="option-content">
+                                        <div class="option-icon bg-red-100 text-red-600">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <span class="option-title">不稳定</span>
+                                            <span class="option-desc">靠提成吃饭，忐忑不安</span>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">
+                                <span class="question-number">3</span>你所在公司是否实行双休？
+                            </label>
+                            <div class="radio-group">
+                                <label class="radio-option">
+                                    <input type="radio" name="weekend_policy" value="two_days" required>
+                                    <span>双休，周末happy~</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="weekend_policy" value="one_day">
+                                    <span>单休，至少有一天</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="weekend_policy" value="other">
+                                    <span>其他奇怪的休息制度</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">
+                                <span class="question-number">4</span>你们公司是否缴纳五险一金？
+                            </label>
+                            <div class="radio-group">
+                                <label class="radio-option">
+                                    <input type="radio" name="insurance" value="full" required>
+                                    <span>全额缴纳，一分不少</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="insurance" value="partial">
+                                    <span>部分缴纳，聊胜于无</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="insurance" value="none">
+                                    <span>没有缴纳，裸奔中</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-10">
+                        <h2 class="section-title">
+                            <span class="section-title-icon">🏢</span>工作与生活
+                        </h2>
+                        
+                        <div class="form-group">
+                            <label class="form-label">
+                                <span class="question-number">5</span>除了工资，你还有哪些福利？（多选）
+                            </label>
+                            <div class="checkbox-group">
+                                <label class="checkbox-option">
+                                    <input type="checkbox" name="benefits" value="meal">
+                                    <span>餐补（吃饱才有力气干活）</span>
+                                </label>
+                                <label class="checkbox-option">
+                                    <input type="checkbox" name="benefits" value="transport">
+                                    <span>交通补（上班不再是负担）</span>
+                                </label>
+                                <label class="checkbox-option">
+                                    <input type="checkbox" name="benefits" value="holiday">
+                                    <span>节日礼金（逢年过节有盼头）</span>
+                                </label>
+                                <label class="checkbox-option">
+                                    <input type="checkbox" name="benefits" value="bonus">
+                                    <span>年终奖（一年辛苦的犒赏）</span>
+                                </label>
+                                <label class="checkbox-option">
+                                    <input type="checkbox" name="benefits" value="other">
+                                    <span>其他神秘福利</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">
+                                <span class="question-number">6</span>你平时加班情况如何？
+                            </label>
+                            <div class="radio-group">
+                                <label class="radio-option">
+                                    <input type="radio" name="overtime" value="rarely" required>
+                                    <span>基本不加班，朝九晚五</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="overtime" value="sometimes">
+                                    <span>偶尔加班，可以接受</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="overtime" value="often">
+                                    <span>经常加班，习惯了</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="overtime" value="always">
+                                    <span>天天加班，我太难了</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">
+                                <span class="question-number">7</span>你现在工作的城市属于哪个级别？
+                            </label>
+                            <div class="radio-group">
+                                <label class="radio-option">
+                                    <input type="radio" name="city_tier" value="first" required>
+                                    <span>一线城市（北上广深）</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="city_tier" value="new_first">
+                                    <span>新一线城市（杭州、成都等）</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="city_tier" value="second">
+                                    <span>二线城市（省会等）</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="city_tier" value="third">
+                                    <span>三线及以下城市</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">
+                                <span class="question-number">8</span>你所在公司的办公地点位于哪里？
+                            </label>
+                            <div class="radio-group">
+                                <label class="radio-option">
+                                    <input type="radio" name="office_location" value="core_cbd" required>
+                                    <span>城市核心CBD（高大上）</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="office_location" value="district_cbd">
+                                    <span>区级CBD（也不错）</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="office_location" value="normal_street">
+                                    <span>普通街道（接地气）</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="office_location" value="industrial_park">
+                                    <span>工业园区（通勤噩梦）</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-10">
+                        <h2 class="section-title">
+                            <span class="section-title-icon">🌈</span>感受与规划
+                        </h2>
+                        
+                        <div class="form-group">
+                            <label class="form-label">
+                                <span class="question-number">9</span>你觉得你的工资在你所在城市生活水平中处于什么水平？
+                            </label>
+                            <div class="radio-group">
+                                <label class="radio-option">
+                                    <input type="radio" name="salary_level" value="struggling" required>
+                                    <span>勉强糊口（月光族）</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="salary_level" value="ok">
+                                    <span>过得去（有点结余）</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="salary_level" value="comfortable">
+                                    <span>生活舒服（小康水平）</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="salary_level" value="wealthy">
+                                    <span>想退休还差一个亿</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">
+                                <span class="question-number">10</span>你对工作和生活的平衡感受是？
+                            </label>
+                            <div class="radio-group">
+                                <label class="radio-option">
+                                    <input type="radio" name="work_life_balance" value="balanced" required>
+                                    <span>非常平衡（生活与工作两不误）</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="work_life_balance" value="sometimes_imbalanced">
+                                    <span>偶尔失衡（忙的时候顾不上生活）</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="work_life_balance" value="often_imbalanced">
+                                    <span>经常失衡（为了工作牺牲生活）</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">
+                                <span class="question-number">11</span>如果有机会，你会选择？
+                            </label>
+                            <div class="radio-group">
+                                <label class="radio-option">
+                                    <input type="radio" name="future_plan" value="stay" required>
+                                    <span>留在当前城市（安居乐业）</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="future_plan" value="bigger_city">
+                                    <span>去更大城市（追逐梦想）</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="future_plan" value="hometown">
+                                    <span>回老家（回归熟悉的环境）</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="future_plan" value="small_city">
+                                    <span>去小城市养老（慢生活）</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center mt-12">
+                        <button type="submit" class="submit-button bg-gradient-to-r from-primary to-purple-600">
+                            <span class="flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                                </svg>
+                                提交，看看我的生活水平！
+                            </span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+// 确保表单提交时至少选择了一个福利选项（如果有选择的话）
+document.querySelector('form').addEventListener('submit', function(e) {
+    const benefitsCheckboxes = document.querySelectorAll('input[name="benefits"]');
+    let atLeastOneChecked = false;
+    
+    benefitsCheckboxes.forEach(function(checkbox) {
+        if (checkbox.checked) {
+            atLeastOneChecked = true;
+        }
+    });
+    
+    // 如果没有选择任何福利，自动选中"其他"选项
+    if (!atLeastOneChecked) {
+        const otherBenefit = document.querySelector('input[name="benefits"][value="other"]');
+        if (otherBenefit) {
+            otherBenefit.checked = true;
+        }
+    }
+});
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function updateSatisfactionValue(val) {
+        document.getElementById('satisfaction-value').textContent = val;
+    }
+</script>
+{% endblock %}
